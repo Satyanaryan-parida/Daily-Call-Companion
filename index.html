@@ -13,11 +13,12 @@
 
   <style>
     :root {
-      --paper-bg: #f6f4ef;
-      --paper-ink: #222222;
-      --grid-line: #222222;
+      --paper-bg: #f4f1ea;
+      --paper-ink: #6a61b8;
+      --grid-line: #6a61b8;
       --call-col-tint: rgba(0, 0, 0, 0.022);
       --prod-font-size: 9.5px;
+      --paper-grain-url: none;
     }
 
     * {
@@ -26,7 +27,7 @@
 
     body {
       margin: 0;
-      background-color: #e5e7eb;
+      background-color: #dfe3e8;
       font-family: Arial, Helvetica, sans-serif;
       color: #111827;
       -webkit-font-smoothing: antialiased;
@@ -40,18 +41,30 @@
       overflow: visible;
     }
 
-    /* Exact Notepad Sheet Container */
+    /* Exact Notepad Sheet Container with Subtle Paper Texture */
     .paper-sheet {
       width: 680px;
       min-width: 680px;
       max-width: 680px;
       background-color: var(--paper-bg);
+      background-image:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 24%, rgba(35, 32, 26, 0.03) 100%),
+        var(--paper-grain-url);
+      background-repeat: repeat;
+      background-size: 100% 100%, 260px 260px;
       color: var(--paper-ink);
       font-family: Arial, Helvetica, sans-serif;
       padding: 36px 34px 40px 34px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+      box-shadow:
+        inset 0 0 28px rgba(45, 40, 32, 0.055),
+        0 12px 30px rgba(0, 0, 0, 0.16);
       position: relative;
       transform-origin: top left;
+    }
+
+    .paper-sheet > *:not(.floating-dropdown) {
+      position: relative;
+      z-index: 1;
     }
 
     /* Title matching the exact centered underlined style without touching descenders */
@@ -447,7 +460,6 @@
             <input
               type="text"
               id="field-place"
-              placeholder="e.g. ROURKELA"
               class="meta-input"
               autocomplete="off"
             />
@@ -553,7 +565,7 @@
       <div class="px-4 sm:px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold">Place &amp; Doctor Directory</h3>
-          <p class="text-xs text-slate-300">Assign doctors to each Place. Already-chosen doctors are automatically hidden from other rows.</p>
+          <p class="text-xs text-slate-300">Add, edit, or remove doctors for each Place. Already-chosen doctors are hidden from other rows.</p>
         </div>
         <button type="button" onclick="closeDirectoryModal()" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white cursor-pointer">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -645,7 +657,7 @@
         </div>
       </div>
 
-      <!-- Doctors List for Selected Place -->
+      <!-- Doctors List for Selected Place (with Inline Edit & Remove) -->
       <div id="dirDoctorsList" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2">
         <!-- Doctor rows rendered dynamically -->
       </div>
@@ -730,7 +742,128 @@
     let isPlaceDropdownOpen = false;
     let activePlaceDropdownIndex = -1;
     let selectedDirPlace = 'ROURKELA';
+    let editingDocIndex = null;
     let currentSheetScale = 1;
+    let paperGrainCanvas = null;
+
+    /**
+     * Generates a seamless subtle notepad paper grain tile with fine fibers & specks.
+     */
+    function createPaperGrainCanvas(size = 260) {
+      const tile = document.createElement('canvas');
+      tile.width = size;
+      tile.height = size;
+      const gctx = tile.getContext('2d');
+
+      const imgData = gctx.createImageData(size, size);
+      const data = imgData.data;
+
+      // Deterministic pseudo-random generator so texture stays consistent
+      let seed = 4219;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      for (let i = 0; i < data.length; i += 4) {
+        const n = rand();
+        if (n > 0.54) {
+          // Subtle warm fiber highlight
+          data[i] = 255;
+          data[i + 1] = 253;
+          data[i + 2] = 248;
+          data[i + 3] = Math.round((n - 0.54) * 32);
+        } else if (n < 0.44) {
+          // Subtle pulp/grain shadow
+          data[i] = 68;
+          data[i + 1] = 62;
+          data[i + 2] = 52;
+          data[i + 3] = Math.round((0.44 - n) * 34);
+        } else {
+          data[i + 3] = 0;
+        }
+      }
+      gctx.putImageData(imgData, 0, 0);
+
+      // Fine paper fibers
+      gctx.lineCap = 'round';
+      for (let f = 0; f < 46; f++) {
+        const x1 = rand() * size;
+        const y1 = rand() * size;
+        const angle = rand() * Math.PI * 2;
+        const len = 4 + rand() * 11;
+        const x2 = x1 + Math.cos(angle) * len;
+        const y2 = y1 + Math.sin(angle) * len;
+        const isDark = rand() > 0.35;
+
+        gctx.strokeStyle = isDark ? 'rgba(72, 65, 55, 0.055)' : 'rgba(255, 255, 255, 0.14)';
+        gctx.lineWidth = 0.6 + rand() * 0.6;
+        gctx.beginPath();
+        gctx.moveTo(x1, y1);
+        gctx.quadraticCurveTo(
+          (x1 + x2) / 2 + (rand() - 0.5) * 3,
+          (y1 + y2) / 2 + (rand() - 0.5) * 3,
+          x2,
+          y2
+        );
+        gctx.stroke();
+      }
+
+      // Tiny paper pulp specks
+      for (let s = 0; s < 32; s++) {
+        const sx = rand() * size;
+        const sy = rand() * size;
+        const sr = 0.4 + rand() * 0.9;
+        gctx.fillStyle = rand() > 0.3 ? 'rgba(62, 56, 47, 0.07)' : 'rgba(255, 255, 255, 0.16)';
+        gctx.beginPath();
+        gctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        gctx.fill();
+      }
+
+      return tile;
+    }
+
+    function applyPaperTextureToScreen() {
+      if (!paperGrainCanvas) {
+        paperGrainCanvas = createPaperGrainCanvas(260);
+      }
+      const grainUrl = paperGrainCanvas.toDataURL('image/png');
+      document.documentElement.style.setProperty('--paper-grain-url', `url("${grainUrl}")`);
+    }
+
+    function applyPaperTextureToCanvas(ctx, W, H) {
+      if (!paperGrainCanvas) {
+        paperGrainCanvas = createPaperGrainCanvas(260);
+      }
+
+      const pattern = ctx.createPattern(paperGrainCanvas, 'repeat');
+      if (pattern) {
+        ctx.save();
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
+      // Soft top lighting & subtle edge vignette like a physical notepad sheet
+      const topGrad = ctx.createLinearGradient(0, 0, 0, H * 0.32);
+      topGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+      topGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = topGrad;
+      ctx.fillRect(0, 0, W, H * 0.32);
+
+      const edgeGrad = ctx.createRadialGradient(
+        W / 2,
+        H / 2,
+        Math.min(W, H) * 0.36,
+        W / 2,
+        H / 2,
+        Math.max(W, H) * 0.72
+      );
+      edgeGrad.addColorStop(0, 'rgba(45, 40, 32, 0)');
+      edgeGrad.addColorStop(1, 'rgba(45, 40, 32, 0.065)');
+      ctx.fillStyle = edgeGrad;
+      ctx.fillRect(0, 0, W, H);
+    }
 
     /**
      * Dynamically scales the 680px notepad sheet to fit 100% of mobile viewports
@@ -1180,10 +1313,11 @@
     }
 
     /* =========================================================================
-       PLACE & DOCTOR DIRECTORY MANAGER MODAL LOGIC
+       PLACE & DOCTOR DIRECTORY MANAGER MODAL LOGIC (WITH INLINE EDIT)
        ========================================================================= */
 
     function openDirectoryModal() {
+      editingDocIndex = null;
       const currentSheetPlace = normalizeText(document.getElementById('field-place')?.value || '');
       const keys = Object.keys(placeDirectory).sort();
       if (currentSheetPlace) {
@@ -1198,7 +1332,73 @@
     }
 
     function closeDirectoryModal() {
+      editingDocIndex = null;
       document.getElementById('directoryModal').classList.add('hidden');
+    }
+
+    function startEditDoctor(index) {
+      editingDocIndex = index;
+      renderDirectoryModal();
+      setTimeout(() => {
+        const nameInput = document.getElementById(`editDrName-${index}`);
+        if (nameInput) {
+          nameInput.focus();
+          nameInput.select();
+        }
+      }, 20);
+    }
+
+    function cancelEditDoctor() {
+      editingDocIndex = null;
+      renderDirectoryModal();
+    }
+
+    function saveEditedDoctor(index) {
+      const docs = placeDirectory[selectedDirPlace];
+      if (!docs || !docs[index]) return;
+
+      const bclInput = document.getElementById(`editDrBcl-${index}`);
+      const nameInput = document.getElementById(`editDrName-${index}`);
+      const specInput = document.getElementById(`editDrSpec-${index}`);
+      const prodInput = document.getElementById(`editDrProducts-${index}`);
+
+      const updatedName = normalizeText(nameInput?.value || '');
+      if (!updatedName) {
+        nameInput?.focus();
+        return;
+      }
+
+      const oldNameNorm = normalizeText(docs[index].name);
+      const updatedBcl = (bclInput?.value || '').trim();
+      const updatedSpec = normalizeText(specInput?.value || '');
+      const updatedProducts = (prodInput?.value || '').trim();
+
+      docs[index] = {
+        bcl: updatedBcl,
+        name: updatedName,
+        spec: updatedSpec,
+        products: updatedProducts
+      };
+
+      let sheetUpdated = false;
+      for (let i = 1; i <= 16; i++) {
+        const drEl = document.querySelector(`[data-row="${i}"][data-field="drName"]`);
+        if (drEl && normalizeText(drEl.value) === oldNameNorm) {
+          drEl.value = updatedName;
+          const specEl = document.querySelector(`[data-row="${i}"][data-field="spec"]`);
+          const bclEl = document.querySelector(`[data-row="${i}"][data-field="bcl"]`);
+          if (specEl) specEl.value = updatedSpec;
+          if (bclEl && updatedBcl) bclEl.value = updatedBcl;
+          sheetUpdated = true;
+        }
+      }
+      if (sheetUpdated) {
+        autoSaveCurrent();
+      }
+
+      editingDocIndex = null;
+      saveDirectory();
+      renderDirectoryModal();
     }
 
     function renderDirectoryModal() {
@@ -1241,31 +1441,99 @@
       }
 
       listEl.innerHTML = docs
-        .map(
-          (doc, idx) => `
-          <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 rounded-lg">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                ${doc.bcl ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 text-[11px] font-mono">BCL: ${escapeHtml(doc.bcl)}</span>` : ''}
-                <span class="text-sm font-bold text-slate-900">${escapeHtml(doc.name)}</span>
-                ${doc.spec ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">${escapeHtml(doc.spec)}</span>` : ''}
+        .map((doc, idx) => {
+          if (editingDocIndex === idx) {
+            return `
+              <div class="p-3 bg-amber-50/90 border border-amber-200 rounded-xl my-1 space-y-2">
+                <div class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Editing Doctor #${idx + 1}</div>
+                <div class="grid grid-cols-12 gap-2">
+                  <input
+                    type="text"
+                    id="editDrBcl-${idx}"
+                    value="${escapeHtml(doc.bcl || '')}"
+                    placeholder="BCL"
+                    class="col-span-3 sm:col-span-2 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs sm:text-sm text-center"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); saveEditedDoctor(${idx});} if(event.key==='Escape'){cancelEditDoctor();}"
+                  />
+                  <input
+                    type="text"
+                    id="editDrName-${idx}"
+                    value="${escapeHtml(doc.name || '')}"
+                    placeholder="Dr. Name"
+                    class="col-span-9 sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs sm:text-sm font-bold"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); saveEditedDoctor(${idx});} if(event.key==='Escape'){cancelEditDoctor();}"
+                  />
+                  <input
+                    type="text"
+                    id="editDrSpec-${idx}"
+                    value="${escapeHtml(doc.spec || '')}"
+                    placeholder="Spec (MD)"
+                    class="col-span-4 sm:col-span-4 px-2 py-1.5 rounded-lg border border-amber-300 bg-white text-xs sm:text-sm text-center font-semibold"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); saveEditedDoctor(${idx});} if(event.key==='Escape'){cancelEditDoctor();}"
+                  />
+                  <input
+                    type="text"
+                    id="editDrProducts-${idx}"
+                    value="${escapeHtml(doc.products || '')}"
+                    placeholder="Default Products (optional)"
+                    class="col-span-8 sm:col-span-12 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault(); saveEditedDoctor(${idx});} if(event.key==='Escape'){cancelEditDoctor();}"
+                  />
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onclick="cancelEditDoctor()"
+                    class="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onclick="saveEditedDoctor(${idx})"
+                    class="px-3.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer shadow-xs"
+                  >
+                    Save Changes
+                  </button>
+                </div>
               </div>
-              ${doc.products ? `<div class="text-xs text-slate-500 mt-0.5 truncate">Products: ${escapeHtml(doc.products)}</div>` : ''}
+            `;
+          }
+
+          return `
+            <div class="px-3 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 rounded-lg">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${doc.bcl ? `<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 text-[11px] font-mono">BCL: ${escapeHtml(doc.bcl)}</span>` : ''}
+                  <span class="text-sm font-bold text-slate-900">${escapeHtml(doc.name)}</span>
+                  ${doc.spec ? `<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-xs font-bold">${escapeHtml(doc.spec)}</span>` : ''}
+                </div>
+                ${doc.products ? `<div class="text-xs text-slate-500 mt-0.5 truncate">Products: ${escapeHtml(doc.products)}</div>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onclick="startEditDoctor(${idx})"
+                  class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onclick="removeDoctorFromPlace(${idx})"
+                  class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold cursor-pointer"
+                >
+                  Remove
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onclick="removeDoctorFromPlace(${idx})"
-              class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold cursor-pointer shrink-0"
-            >
-              Remove
-            </button>
-          </div>
-        `
-        )
+          `;
+        })
         .join('');
     }
 
     function onDirectoryPlaceChange() {
+      editingDocIndex = null;
       selectedDirPlace = document.getElementById('dirPlaceSelect').value;
       renderDirectoryModal();
     }
@@ -1277,6 +1545,7 @@
       if (!placeDirectory[val]) {
         placeDirectory[val] = [];
       }
+      editingDocIndex = null;
       selectedDirPlace = val;
       input.value = '';
       saveDirectory();
@@ -1287,6 +1556,7 @@
       const keys = Object.keys(placeDirectory);
       if (keys.length <= 1) return;
       delete placeDirectory[selectedDirPlace];
+      editingDocIndex = null;
       selectedDirPlace = Object.keys(placeDirectory).sort()[0];
       saveDirectory();
       renderDirectoryModal();
@@ -1319,6 +1589,7 @@
       nameEl.value = '';
       specEl.value = '';
       prodEl.value = '';
+      editingDocIndex = null;
       nameEl.focus();
 
       saveDirectory();
@@ -1328,6 +1599,7 @@
     function removeDoctorFromPlace(index) {
       if (!placeDirectory[selectedDirPlace]) return;
       placeDirectory[selectedDirPlace].splice(index, 1);
+      editingDocIndex = null;
       saveDirectory();
       renderDirectoryModal();
     }
@@ -1664,9 +1936,10 @@
       canvas.width = W;
       canvas.height = H;
 
-      // 1. Warm Paper Background (#f6f4ef)
-      ctx.fillStyle = '#f6f4ef';
+      // 1. Warm Paper Background (#f4f1ea) + Subtle Paper Fiber Texture
+      ctx.fillStyle = '#f4f1ea';
       ctx.fillRect(0, 0, W, H);
+      applyPaperTextureToCanvas(ctx, W, H);
 
       // 2. Title: "Daily  Call  Companion"
       ctx.fillStyle = '#222222';
@@ -2205,6 +2478,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      applyPaperTextureToScreen();
       loadDirectory();
       buildTableRows();
       attachInputListeners();
