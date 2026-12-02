@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Daily Call Companion</title>
 
   <!-- Tailwind CSS for minimal toolbar & modals -->
@@ -30,6 +30,14 @@
       font-family: Arial, Helvetica, sans-serif;
       color: #111827;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Responsive Scale Wrapper so the 680px sheet fits 100% of any mobile screen cleanly */
+    .sheet-scale-wrapper {
+      position: relative;
+      margin: 0 auto;
+      overflow: visible;
     }
 
     /* Exact Notepad Sheet Container */
@@ -43,7 +51,7 @@
       padding: 36px 34px 40px 34px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
       position: relative;
-      margin: 0 auto;
+      transform-origin: top left;
     }
 
     /* Title matching the exact centered underlined style without touching descenders */
@@ -281,8 +289,8 @@
       box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
       max-height: 245px;
       overflow-y: auto;
-      min-width: 235px;
-      max-width: 320px;
+      min-width: 220px;
+      max-width: calc(100vw - 20px);
       font-family: Arial, Helvetica, sans-serif;
     }
 
@@ -331,7 +339,12 @@
         padding: 0 !important;
         overflow: visible !important;
       }
+      .sheet-scale-wrapper {
+        width: auto !important;
+        height: auto !important;
+      }
       .paper-sheet {
+        transform: none !important;
         box-shadow: none !important;
         margin: 0 auto !important;
         width: 100% !important;
@@ -342,19 +355,19 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Clean, Minimal Sticky Top Toolbar -->
+  <!-- Clean, Responsive Sticky Top Toolbar -->
   <header class="no-print sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
-    <div class="max-w-4xl mx-auto px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="max-w-4xl mx-auto px-2.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
       
       <!-- Left Controls: Place/Dr Manager & Products Font Size Adjuster -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div class="flex items-center gap-1.5 sm:gap-3">
         <button
           type="button"
           onclick="openDirectoryModal()"
-          class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+          class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 text-xs sm:text-sm font-semibold transition flex items-center gap-1 shadow-xs cursor-pointer"
           title="Manage Places & Doctors"
         >
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
@@ -362,19 +375,19 @@
         </button>
 
         <div class="flex items-center gap-1.5">
-          <span class="text-xs text-slate-300 font-medium hidden sm:inline">Products Font:</span>
+          <span class="text-xs text-slate-300 font-medium hidden md:inline">Products Font:</span>
           <div class="inline-flex items-center rounded-lg bg-slate-800 border border-slate-700 overflow-hidden">
             <button
               type="button"
               onclick="adjustProductFontSize(-0.5)"
-              class="px-2.5 py-1 hover:bg-slate-700 active:bg-slate-600 text-white text-xs font-bold cursor-pointer"
+              class="px-2 sm:px-2.5 py-1 hover:bg-slate-700 active:bg-slate-600 text-white text-xs font-bold cursor-pointer"
               title="Decrease Products Font Size"
             >A-</button>
-            <span id="prodFontSizeLabel" class="px-2 py-1 text-amber-300 font-mono text-xs font-semibold bg-slate-950/60 min-w-[48px] text-center">9.5px</span>
+            <span id="prodFontSizeLabel" class="px-1.5 sm:px-2 py-1 text-amber-300 font-mono text-[11px] sm:text-xs font-semibold bg-slate-950/60 min-w-[42px] sm:min-w-[48px] text-center">9.5px</span>
             <button
               type="button"
               onclick="adjustProductFontSize(0.5)"
-              class="px-2.5 py-1 hover:bg-slate-700 active:bg-slate-600 text-white text-xs font-bold cursor-pointer"
+              class="px-2 sm:px-2.5 py-1 hover:bg-slate-700 active:bg-slate-600 text-white text-xs font-bold cursor-pointer"
               title="Increase Products Font Size"
             >A+</button>
           </div>
@@ -382,11 +395,11 @@
       </div>
 
       <!-- Right Controls: Clear, Export JPG & Export PDF -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onclick="openClearModal()"
-          class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/90 text-slate-200 hover:text-white border border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer"
+          class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/90 text-slate-200 hover:text-white border border-slate-700 text-xs sm:text-sm font-medium transition cursor-pointer"
         >
           Clear
         </button>
@@ -395,7 +408,7 @@
           type="button"
           onclick="exportAsJPG()"
           id="btnExportJpg"
-          class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+          class="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition flex items-center gap-1 shadow-sm cursor-pointer"
         >
           <span>Export JPG</span>
         </button>
@@ -404,7 +417,7 @@
           type="button"
           onclick="exportAsPDF()"
           id="btnExportPdf"
-          class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+          class="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-[0.99] text-white text-xs sm:text-sm font-medium transition flex items-center gap-1 shadow-sm cursor-pointer"
         >
           <span>Export PDF</span>
         </button>
@@ -412,113 +425,117 @@
     </div>
   </header>
 
-  <!-- Main Scrollable Viewport for the Paper Sheet -->
-  <main class="sheet-viewport flex-1 w-full overflow-x-auto py-6 px-3 sm:px-6 flex justify-start md:justify-center items-start">
+  <!-- Main Responsive Viewport for the Paper Sheet -->
+  <main class="sheet-viewport flex-1 w-full py-3 sm:py-6 px-2 sm:px-6 flex justify-center items-start">
     
-    <!-- EXACT DAILY CALL COMPANION SHEET -->
-    <div id="paperSheet" class="paper-sheet">
+    <!-- Scale Wrapper dynamically fits the 680px sheet to 100% of mobile screen width -->
+    <div id="sheetScaleWrapper" class="sheet-scale-wrapper">
       
-      <!-- Title -->
-      <div class="doc-title-wrap">
-        <span class="doc-title">Daily &nbsp;Call &nbsp;Companion</span>
+      <!-- EXACT DAILY CALL COMPANION SHEET -->
+      <div id="paperSheet" class="paper-sheet">
+        
+        <!-- Title -->
+        <div class="doc-title-wrap">
+          <span class="doc-title">Daily &nbsp;Call &nbsp;Companion</span>
+        </div>
+
+        <!-- Top Metadata Header -->
+        <div class="meta-grid">
+          <!-- Row 1 Left: Place -->
+          <div class="meta-field">
+            <label for="field-place" class="meta-label">Place :</label>
+            <input
+              type="text"
+              id="field-place"
+              placeholder="e.g. ROURKELA"
+              class="meta-input"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Row 1 Right: Date -->
+          <div class="meta-field">
+            <label for="field-date" class="meta-label">Date :</label>
+            <input
+              type="text"
+              id="field-date"
+              class="meta-input"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Row 2 Left: Worked With -->
+          <div class="meta-field">
+            <label for="field-worked" class="meta-label">Worked With :</label>
+            <input
+              type="text"
+              id="field-worked"
+              class="meta-input"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Row 2 Right: W.D.No. -->
+          <div class="meta-field">
+            <label for="field-wdno" class="meta-label">W.D.No. :</label>
+            <input
+              type="text"
+              id="field-wdno"
+              class="meta-input"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <!-- Main 6-Column Table -->
+        <table class="call-table" aria-label="Daily Call Companion Table">
+          <colgroup>
+            <col class="col-bcl" />
+            <col class="col-call" />
+            <col class="col-dr" />
+            <col class="col-spec" />
+            <col class="col-prod" />
+            <col class="col-gift" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>
+                <div class="th-stack">
+                  <span>BCL</span>
+                  <span>No.</span>
+                </div>
+              </th>
+              <th>
+                <div class="th-stack">
+                  <span>Call</span>
+                  <span>No.</span>
+                </div>
+              </th>
+              <th style="text-align: center; padding-bottom: 5px;">
+                Dr. Name
+              </th>
+              <th style="text-align: center; padding-bottom: 5px;">
+                Spec.
+              </th>
+              <th>
+                <div class="th-prod">
+                  <span>Products Promoted</span>
+                  <span>Products Sampled</span>
+                </div>
+              </th>
+              <th>
+                <div class="th-gift">
+                  <span>Gift /</span>
+                  <span>Lit.</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="callTableBody">
+            <!-- Rows 1-12 (Morning) & 13-16 (Evening) dynamically injected here -->
+          </tbody>
+        </table>
       </div>
-
-      <!-- Top Metadata Header -->
-      <div class="meta-grid">
-        <!-- Row 1 Left: Place -->
-        <div class="meta-field">
-          <label for="field-place" class="meta-label">Place :</label>
-          <input
-            type="text"
-            id="field-place"
-            placeholder="e.g. ROURKELA"
-            class="meta-input"
-            autocomplete="off"
-          />
-        </div>
-
-        <!-- Row 1 Right: Date -->
-        <div class="meta-field">
-          <label for="field-date" class="meta-label">Date :</label>
-          <input
-            type="text"
-            id="field-date"
-            class="meta-input"
-            autocomplete="off"
-          />
-        </div>
-
-        <!-- Row 2 Left: Worked With -->
-        <div class="meta-field">
-          <label for="field-worked" class="meta-label">Worked With :</label>
-          <input
-            type="text"
-            id="field-worked"
-            class="meta-input"
-            autocomplete="off"
-          />
-        </div>
-
-        <!-- Row 2 Right: W.D.No. -->
-        <div class="meta-field">
-          <label for="field-wdno" class="meta-label">W.D.No. :</label>
-          <input
-            type="text"
-            id="field-wdno"
-            class="meta-input"
-            autocomplete="off"
-          />
-        </div>
-      </div>
-
-      <!-- Main 6-Column Table -->
-      <table class="call-table" aria-label="Daily Call Companion Table">
-        <colgroup>
-          <col class="col-bcl" />
-          <col class="col-call" />
-          <col class="col-dr" />
-          <col class="col-spec" />
-          <col class="col-prod" />
-          <col class="col-gift" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th>
-              <div class="th-stack">
-                <span>BCL</span>
-                <span>No.</span>
-              </div>
-            </th>
-            <th>
-              <div class="th-stack">
-                <span>Call</span>
-                <span>No.</span>
-              </div>
-            </th>
-            <th style="text-align: center; padding-bottom: 5px;">
-              Dr. Name
-            </th>
-            <th style="text-align: center; padding-bottom: 5px;">
-              Spec.
-            </th>
-            <th>
-              <div class="th-prod">
-                <span>Products Promoted</span>
-                <span>Products Sampled</span>
-              </div>
-            </th>
-            <th>
-              <div class="th-gift">
-                <span>Gift /</span>
-                <span>Lit.</span>
-              </div>
-            </th>
-          </tr>
-        </thead>
-        <tbody id="callTableBody">
-          <!-- Rows 1-12 (Morning) & 13-16 (Evening) dynamically injected here -->
-        </tbody>
-      </table>
     </div>
   </main>
 
@@ -529,11 +546,11 @@
   <div id="drDropdown" class="no-print floating-dropdown hidden"></div>
 
   <!-- Place & Doctor Directory Manager Modal -->
-  <div id="directoryModal" class="no-print fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+  <div id="directoryModal" class="no-print fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
       
       <!-- Modal Header -->
-      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold">Place &amp; Doctor Directory</h3>
           <p class="text-xs text-slate-300">Assign doctors to each Place. Already-chosen doctors are automatically hidden from other rows.</p>
@@ -546,10 +563,10 @@
       </div>
 
       <!-- Place Selector & Add New Place Bar -->
-      <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+      <div class="p-3.5 sm:p-4 bg-slate-50 border-b border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center gap-2">
           <label for="dirPlaceSelect" class="text-xs font-bold uppercase tracking-wide text-slate-600">Select Place:</label>
-          <select id="dirPlaceSelect" onchange="onDirectoryPlaceChange()" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-blue-500"></select>
+          <select id="dirPlaceSelect" onchange="onDirectoryPlaceChange()" class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-blue-500"></select>
           <button
             type="button"
             onclick="applySelectedPlaceToSheet()"
@@ -587,7 +604,7 @@
       </div>
 
       <!-- Add Doctor to Selected Place Form -->
-      <div class="p-4 bg-blue-50/70 border-b border-blue-100">
+      <div class="p-3.5 sm:p-4 bg-blue-50/70 border-b border-blue-100">
         <div class="text-xs font-bold text-blue-900 mb-2">
           Add Doctor to <span id="dirActivePlaceBadge" class="underline">ROURKELA</span>:
         </div>
@@ -634,7 +651,7 @@
       </div>
 
       <!-- Modal Footer -->
-      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+      <div class="px-4 sm:px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
         <span id="dirDoctorCount" class="text-xs text-slate-500 font-medium">0 doctors in this place</span>
         <button
           type="button"
@@ -713,6 +730,30 @@
     let isPlaceDropdownOpen = false;
     let activePlaceDropdownIndex = -1;
     let selectedDirPlace = 'ROURKELA';
+    let currentSheetScale = 1;
+
+    /**
+     * Dynamically scales the 680px notepad sheet to fit 100% of mobile viewports
+     * without horizontal overflow while keeping exact proportions.
+     */
+    function updateResponsiveSheetScale() {
+      const viewport = document.querySelector('.sheet-viewport');
+      const wrapper = document.getElementById('sheetScaleWrapper');
+      const sheet = document.getElementById('paperSheet');
+      if (!viewport || !wrapper || !sheet) return;
+
+      const styles = window.getComputedStyle(viewport);
+      const padLeft = parseFloat(styles.paddingLeft) || 0;
+      const padRight = parseFloat(styles.paddingRight) || 0;
+      const availableWidth = Math.max(260, viewport.clientWidth - padLeft - padRight);
+      const baseWidth = 680;
+
+      currentSheetScale = Math.min(1, availableWidth / baseWidth);
+
+      sheet.style.transform = currentSheetScale < 1 ? `scale(${currentSheetScale})` : 'none';
+      wrapper.style.width = `${Math.round(baseWidth * currentSheetScale)}px`;
+      wrapper.style.height = `${Math.ceil(sheet.offsetHeight * currentSheetScale)}px`;
+    }
 
     /**
      * Pre-seeded Place-to-Doctor Directory for Rourkela & Sundargarh territory
@@ -783,9 +824,6 @@
 
     let placeDirectory = {};
 
-    /**
-     * Loads Place-Doctor directory from localStorage or seeds defaults
-     */
     function loadDirectory() {
       try {
         const raw = localStorage.getItem(STORAGE_DIR_KEY);
@@ -803,9 +841,6 @@
       saveDirectory();
     }
 
-    /**
-     * Persists Place-Doctor directory to localStorage
-     */
     function saveDirectory() {
       try {
         localStorage.setItem(STORAGE_DIR_KEY, JSON.stringify(placeDirectory));
@@ -814,17 +849,10 @@
       }
     }
 
-    /**
-     * Normalizes strings for case-insensitive & multi-space-tolerant comparison
-     */
     function normalizeText(str) {
       return String(str || '').trim().toUpperCase().replace(/\s+/g, ' ');
     }
 
-    /**
-     * Collects a Set of normalized Dr. Names already entered/chosen in ANY other row (1..16)
-     * excluding `excludeRowNum` so editing the currently focused row works seamlessly.
-     */
     function getAlreadyChosenDoctorsSet(excludeRowNum) {
       const chosenSet = new Set();
       for (let i = 1; i <= 16; i++) {
@@ -908,10 +936,6 @@
        PLACE-TO-DOCTOR FILTERING + EXCLUDE ALREADY-CHOSEN DOCTORS
        ========================================================================= */
 
-    /**
-     * Resolves the entered Place : string to matching Place keys in placeDirectory,
-     * filters by typed doctor query, and EXCLUDES doctors already chosen in other rows.
-     */
     function getMatchingDoctorsForCurrentPlace(queryText = '', excludeRowNum = null) {
       const rawPlace = document.getElementById('field-place')?.value || '';
       const normPlace = normalizeText(rawPlace);
@@ -952,7 +976,6 @@
               seen.add(dedupKey);
               totalMatchedInPlaceBeforeExclusion++;
 
-              // CRITICAL: Exclude any doctor already chosen in another row on the current sheet
               if (!alreadyChosenSet.has(docNameNorm)) {
                 availableDoctors.push({
                   ...doc,
@@ -973,17 +996,14 @@
       };
     }
 
-    /**
-     * Positions a floating dropdown neatly below (or above) its anchor input
-     */
-    function positionFloatingDropdown(dropdown, inputEl, minWidth = 250) {
+    function positionFloatingDropdown(dropdown, inputEl, minWidth = 235) {
       const rect = inputEl.getBoundingClientRect();
       dropdown.classList.remove('hidden');
 
-      const dropW = Math.max(rect.width, minWidth);
+      const dropW = Math.min(Math.max(rect.width, minWidth), window.innerWidth - 16);
       let leftPos = rect.left;
-      if (leftPos + dropW > window.innerWidth - 10) {
-        leftPos = Math.max(10, window.innerWidth - dropW - 10);
+      if (leftPos + dropW > window.innerWidth - 8) {
+        leftPos = Math.max(8, window.innerWidth - dropW - 8);
       }
 
       let topPos = rect.bottom + 3;
@@ -997,9 +1017,6 @@
       dropdown.style.width = `${dropW}px`;
     }
 
-    /**
-     * Shows the floating Place-filtered & duplicate-excluding Doctor dropdown below the focused Dr. Name cell
-     */
     function showDrDropdownForRow(rowNum) {
       const inputEl = document.querySelector(`[data-row="${rowNum}"][data-field="drName"]`);
       const dropdown = document.getElementById('drDropdown');
@@ -1014,7 +1031,6 @@
 
       dropdown.innerHTML = '';
 
-      // Header indicating active Place filter
       const header = document.createElement('div');
       header.className = 'floating-dropdown-header';
       const displayPlaceLabel = matchedPlaceKeys.length === 1
@@ -1030,7 +1046,6 @@
       }
       dropdown.appendChild(header);
 
-      // Available (non-chosen) Doctor items
       doctors.forEach((doc, idx) => {
         const item = document.createElement('div');
         item.className = 'floating-dropdown-item';
@@ -1063,7 +1078,6 @@
         dropdown.appendChild(item);
       });
 
-      // Empty or "All saved doctors already added" notice
       if (doctors.length === 0) {
         const emptyMsg = document.createElement('div');
         emptyMsg.className = 'px-3 py-2.5 text-xs text-slate-500';
@@ -1077,7 +1091,6 @@
         dropdown.appendChild(emptyMsg);
       }
 
-      // Subtle "+ Save to [Place]" quick action if user typed a new doctor name not in the directory
       const trimmedTyped = typedVal.trim();
       const normTyped = normalizeText(trimmedTyped);
       const existsInDirectory = matchedPlaceKeys.some((pKey) =>
@@ -1100,12 +1113,9 @@
         dropdown.appendChild(saveItem);
       }
 
-      positionFloatingDropdown(dropdown, inputEl, 250);
+      positionFloatingDropdown(dropdown, inputEl, 235);
     }
 
-    /**
-     * Hides the floating Dr. Name dropdown
-     */
     function hideDrDropdown() {
       const dropdown = document.getElementById('drDropdown');
       if (dropdown) {
@@ -1115,9 +1125,6 @@
       activeDropdownIndex = -1;
     }
 
-    /**
-     * Populates Dr. Name (plus Spec., BCL No., and default Products if available) when a doctor is chosen
-     */
     function selectDoctorIntoRow(rowNum, doc) {
       const drEl = document.querySelector(`[data-row="${rowNum}"][data-field="drName"]`);
       const specEl = document.querySelector(`[data-row="${rowNum}"][data-field="spec"]`);
@@ -1142,9 +1149,6 @@
       }
     }
 
-    /**
-     * Saves a newly typed doctor directly to the active Place in the local directory
-     */
     function quickSaveTypedDoctorToPlace(rowNum, placeKey, drName) {
       const specVal = (document.querySelector(`[data-row="${rowNum}"][data-field="spec"]`)?.value || '').trim().toUpperCase();
       const bclVal = (document.querySelector(`[data-row="${rowNum}"][data-field="bcl"]`)?.value || '').trim();
@@ -1167,9 +1171,6 @@
       autoSaveCurrent();
     }
 
-    /**
-     * Escapes HTML characters safely
-     */
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -1368,6 +1369,7 @@
       document.querySelectorAll('textarea.prod-textarea').forEach((ta) => {
         syncProductTextareaLayout(ta);
       });
+      updateResponsiveSheetScale();
     }
 
     function syncProductTextareaLayout(textarea) {
@@ -1376,6 +1378,7 @@
       textarea.style.height = 'auto';
       const minH = Math.max(14, Math.ceil(prodFontSize * 1.25));
       textarea.style.height = `${Math.max(minH, textarea.scrollHeight)}px`;
+      updateResponsiveSheetScale();
     }
 
     function getTodayFormatted() {
@@ -2065,10 +2068,6 @@
       closeClearModal();
     }
 
-    /**
-     * Attaches auto-save, Place dropdown, Place-based & duplicate-excluding Dr. Name dropdown,
-     * keyboard navigation, and textarea resizing
-     */
     function attachInputListeners() {
       const allFields = Array.from(document.querySelectorAll('#paperSheet input, #paperSheet textarea'));
 
@@ -2213,11 +2212,12 @@
       window.addEventListener('resize', () => {
         hideDrDropdown();
         hidePlaceDropdown();
+        updateResponsiveSheetScale();
       });
-      document.querySelector('.sheet-viewport')?.addEventListener('scroll', () => {
+      window.addEventListener('scroll', () => {
         hideDrDropdown();
         hidePlaceDropdown();
-      });
+      }, { passive: true });
 
       try {
         const savedRaw = localStorage.getItem(STORAGE_CURRENT_KEY);
@@ -2231,6 +2231,8 @@
         document.getElementById('field-date').value = getTodayFormatted();
         applyFontSettings();
       }
+
+      updateResponsiveSheetScale();
     });
   </script>
 </body>
