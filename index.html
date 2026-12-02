@@ -80,7 +80,7 @@
       letter-spacing: 0.2px;
       color: var(--paper-ink);
       text-decoration: none;
-      border-bottom: 1.5px solid var(--paper-ink);
+      border-bottom: 1.5px solid var(--grid-line);
       padding-bottom: 4px;
       line-height: 1.15;
     }
@@ -460,6 +460,7 @@
             <input
               type="text"
               id="field-place"
+              placeholder="e.g. ROURKELA"
               class="meta-input"
               autocomplete="off"
             />
@@ -758,7 +759,6 @@
       const imgData = gctx.createImageData(size, size);
       const data = imgData.data;
 
-      // Deterministic pseudo-random generator so texture stays consistent
       let seed = 4219;
       const rand = () => {
         seed = (seed * 1664525 + 1013904223) % 4294967296;
@@ -768,13 +768,11 @@
       for (let i = 0; i < data.length; i += 4) {
         const n = rand();
         if (n > 0.54) {
-          // Subtle warm fiber highlight
           data[i] = 255;
           data[i + 1] = 253;
           data[i + 2] = 248;
           data[i + 3] = Math.round((n - 0.54) * 32);
         } else if (n < 0.44) {
-          // Subtle pulp/grain shadow
           data[i] = 68;
           data[i + 1] = 62;
           data[i + 2] = 52;
@@ -785,7 +783,6 @@
       }
       gctx.putImageData(imgData, 0, 0);
 
-      // Fine paper fibers
       gctx.lineCap = 'round';
       for (let f = 0; f < 46; f++) {
         const x1 = rand() * size;
@@ -809,7 +806,6 @@
         gctx.stroke();
       }
 
-      // Tiny paper pulp specks
       for (let s = 0; s < 32; s++) {
         const sx = rand() * size;
         const sy = rand() * size;
@@ -844,7 +840,6 @@
         ctx.restore();
       }
 
-      // Soft top lighting & subtle edge vignette like a physical notepad sheet
       const topGrad = ctx.createLinearGradient(0, 0, 0, H * 0.32);
       topGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
       topGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -865,10 +860,6 @@
       ctx.fillRect(0, 0, W, H);
     }
 
-    /**
-     * Dynamically scales the 680px notepad sheet to fit 100% of mobile viewports
-     * without horizontal overflow while keeping exact proportions.
-     */
     function updateResponsiveSheetScale() {
       const viewport = document.querySelector('.sheet-viewport');
       const wrapper = document.getElementById('sheetScaleWrapper');
@@ -888,9 +879,6 @@
       wrapper.style.height = `${Math.ceil(sheet.offsetHeight * currentSheetScale)}px`;
     }
 
-    /**
-     * Pre-seeded Place-to-Doctor Directory for Rourkela & Sundargarh territory
-     */
     const DEFAULT_DIRECTORY = {
       'ROURKELA': [
         { bcl: '', name: 'SANJEEV DAS', spec: 'MD', products: '' },
@@ -1698,28 +1686,23 @@
       const tr = document.createElement('tr');
       tr.dataset.row = callNumber;
 
-      // 1. BCL No.
       const tdBcl = document.createElement('td');
       tdBcl.innerHTML = `<input type="text" class="cell-input center-text" data-field="bcl" data-row="${callNumber}" autocomplete="off" />`;
       tr.appendChild(tdBcl);
 
-      // 2. Call No. (Pre-filled 1-16)
       const tdCall = document.createElement('td');
       tdCall.className = 'call-no-cell';
       tdCall.textContent = callNumber;
       tr.appendChild(tdCall);
 
-      // 3. Dr. Name (Filtered automatically by Place : & excluding already-chosen doctors)
       const tdDr = document.createElement('td');
       tdDr.innerHTML = `<input type="text" class="cell-input" data-field="drName" data-row="${callNumber}" autocomplete="off" />`;
       tr.appendChild(tdDr);
 
-      // 4. Spec.
       const tdSpec = document.createElement('td');
       tdSpec.innerHTML = `<input type="text" class="cell-input center-text" data-field="spec" data-row="${callNumber}" autocomplete="off" />`;
       tr.appendChild(tdSpec);
 
-      // 5. Products Promoted / Products Sampled
       const tdProd = document.createElement('td');
       tdProd.innerHTML = `
         <div class="prod-cell-wrap">
@@ -1735,7 +1718,6 @@
       `;
       tr.appendChild(tdProd);
 
-      // 6. Gift / Lit.
       const tdGift = document.createElement('td');
       tdGift.innerHTML = `<input type="text" class="cell-input center-text" data-field="gift" data-row="${callNumber}" autocomplete="off" />`;
       tr.appendChild(tdGift);
@@ -1880,6 +1862,10 @@
       }
 
       const data = collectFormData();
+      const rootStyles = window.getComputedStyle(document.documentElement);
+      const paperInk = rootStyles.getPropertyValue('--paper-ink').trim() || '#222222';
+      const gridLine = rootStyles.getPropertyValue('--grid-line').trim() || '#222222';
+
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
 
@@ -1942,7 +1928,7 @@
       applyPaperTextureToCanvas(ctx, W, H);
 
       // 2. Title: "Daily  Call  Companion"
-      ctx.fillStyle = '#222222';
+      ctx.fillStyle = paperInk;
       ctx.font = `500 ${Math.round(25 * S)}px Arial, Helvetica, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
@@ -1950,7 +1936,7 @@
       ctx.fillText(titleText, W / 2, titleBaselineY);
 
       const titleWidth = ctx.measureText(titleText).width;
-      ctx.strokeStyle = '#222222';
+      ctx.strokeStyle = gridLine;
       ctx.lineWidth = 3.2;
       ctx.lineCap = 'square';
       ctx.beginPath();
@@ -1968,7 +1954,7 @@
 
       const drawMetaField = (label, value, startX, endX, baselineY) => {
         ctx.font = metaLabelFont;
-        ctx.fillStyle = '#222222';
+        ctx.fillStyle = paperInk;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
         ctx.fillText(label, startX, baselineY);
@@ -1978,7 +1964,7 @@
         const lineEndX = endX;
         const underlineY = baselineY + Math.round(3 * S);
 
-        ctx.strokeStyle = '#222222';
+        ctx.strokeStyle = gridLine;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(lineStartX, underlineY);
@@ -2000,7 +1986,7 @@
 
       // 4. Table Header Row
       const headerBottomY = tableTopY + theadH;
-      ctx.strokeStyle = '#222222';
+      ctx.strokeStyle = gridLine;
       ctx.lineWidth = 3.0;
       ctx.beginPath();
       ctx.moveTo(colX[0], tableTopY);
@@ -2017,7 +2003,7 @@
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#222222';
+      ctx.fillStyle = paperInk;
       ctx.font = `400 ${Math.round(13.8 * S)}px Arial, Helvetica, sans-serif`;
       ctx.textBaseline = 'middle';
 
@@ -2048,7 +2034,7 @@
         const nextY = curY + sectionRowH;
         const midY = curY + sectionRowH / 2;
 
-        ctx.strokeStyle = '#222222';
+        ctx.strokeStyle = gridLine;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(colX[0], nextY);
@@ -2062,7 +2048,7 @@
           ctx.stroke();
         }
 
-        ctx.fillStyle = '#222222';
+        ctx.fillStyle = paperInk;
         ctx.font = `700 ${Math.round(14 * S)}px Arial, Helvetica, sans-serif`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -2080,7 +2066,7 @@
         ctx.fillStyle = 'rgba(0, 0, 0, 0.022)';
         ctx.fillRect(colX[1], curY, colWidths[1], rowH);
 
-        ctx.strokeStyle = '#222222';
+        ctx.strokeStyle = gridLine;
         ctx.lineWidth = isLastRow ? 3.2 : 2.5;
         ctx.beginPath();
         ctx.moveTo(colX[0], nextY);
@@ -2104,7 +2090,7 @@
           drawClippedText(ctx, row.bcl, colX[0] + colWidths[0] / 2, midY, colWidths[0] - 6 * S, 'center');
         }
 
-        ctx.fillStyle = '#222222';
+        ctx.fillStyle = paperInk;
         ctx.font = `400 ${Math.round(13.5 * S)}px Arial, Helvetica, sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText(String(callNum), colX[1] + colWidths[1] / 2, midY);
